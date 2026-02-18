@@ -1,0 +1,23 @@
+[
+  {
+    "plate": "ABC123",
+    "owner": "John Doe",
+    "model": "Toyota Camry",
+    "access_type": "Allowed",
+    "blacklisted": false
+  },
+  {
+    "plate": "XYZ789",
+    "owner": "Jane Smith",
+    "model": "Honda Civic",
+    "access_type": "Allowed",
+    "blacklisted": false
+  },
+  {
+    "plate": "BAD001",
+    "owner": "Suspicious Person",
+    "model": "Unknown",
+    "access_type": "Blacklisted",
+    "blacklisted": true
+  }
+]

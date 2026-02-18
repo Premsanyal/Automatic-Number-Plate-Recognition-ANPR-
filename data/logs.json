@@ -1,0 +1,16 @@
+[
+  {
+    "plate": "ABC123",
+    "timestamp": "2026-02-18T13:43:18.402982",
+    "event": "Entry",
+    "image_url": "/static/captures/ABC123_entry.jpg",
+    "plate_crop_url": "/static/captures/ABC123_plate.jpg"
+  },
+  {
+    "plate": "XYZ789",
+    "timestamp": "2026-02-18T14:43:18.403022",
+    "event": "Entry",
+    "image_url": "/static/captures/XYZ789_entry.jpg",
+    "plate_crop_url": "/static/captures/XYZ789_plate.jpg"
+  }
+]

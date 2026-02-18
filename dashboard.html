@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Intelligent Vehicle Surveillance System</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        .alert-strobe {
+            animation: strobe 1s infinite;
+        }
+        @keyframes strobe {
+            0%, 50% { background-color: red; }
+            51%, 100% { background-color: transparent; }
+        }
+    </style>
+</head>
+<body class="bg-gray-900 text-white">
+    <div class="container mx-auto p-4">
+        <h1 class="text-3xl font-bold mb-6">Intelligent Vehicle Surveillance Dashboard</h1>
+        
+        <!-- Status Cards -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+            <div class="bg-gray-800 p-4 rounded-lg">
+                <h2 class="text-xl font-semibold">Total Inside</h2>
+                <p id="total-inside" class="text-2xl">0</p>
+            </div>
+            <div class="bg-gray-800 p-4 rounded-lg">
+                <h2 class="text-xl font-semibold">Blacklisted Detected</h2>
+                <p id="blacklisted-count" class="text-2xl">0</p>
+            </div>
+            <div class="bg-gray-800 p-4 rounded-lg" id="alert-card">
+                <h2 class="text-xl font-semibold">Security Alert</h2>
+                <p class="text-lg">No alerts</p>
+            </div>
+        </div>
+        
+        <!-- Chart -->
+        <div class="bg-gray-800 p-4 rounded-lg mb-6">
+            <h2 class="text-xl font-semibold mb-4">Traffic Volume (Last 24 Hours)</h2>
+            <canvas id="trafficChart"></canvas>
+        </div>
+        
+        <!-- Logs Table -->
+        <div class="bg-gray-800 p-4 rounded-lg">
+            <h2 class="text-xl font-semibold mb-4">Recent Logs</h2>
+            <table class="w-full table-auto">
+                <thead>
+                    <tr class="text-left">
+                        <th class="px-4 py-2">Plate</th>
+                        <th class="px-4 py-2">Event</th>
+                        <th class="px-4 py-2">Timestamp</th>
+                        <th class="px-4 py-2">Image</th>
+                    </tr>
+                </thead>
+                <tbody id="logs-table">
+                    <!-- Logs will be populated here -->
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        let trafficChart;
+
+        async function updateDashboard() {
+            try {
+                // Get logs
+                const logsResponse = await fetch('/get_logs?limit=20');
+                const logs = await logsResponse.json();
+                
+                // Update logs table
+                const logsTable = document.getElementById('logs-table');
+                logsTable.innerHTML = '';
+                logs.forEach(log => {
+                    const row = document.createElement('tr');
+                    row.innerHTML = `
+                        <td class="px-4 py-2">${log.plate}</td>
+                        <td class="px-4 py-2 ${log.event === 'Security Breach' ? 'text-red-500' : ''}">${log.event}</td>
+                        <td class="px-4 py-2">${new Date(log.timestamp).toLocaleString()}</td>
+                        <td class="px-4 py-2">
+                            <img src="${log.image_url}" alt="Vehicle" class="w-20 h-12 object-cover cursor-pointer" onclick="showImage('${log.image_url}')">
+                        </td>
+                    `;
+                    logsTable.appendChild(row);
+                });
+                
+                // Update status cards
+                const totalInside = logs.filter(log => log.event === 'Entry').length;
+                const blacklisted = logs.filter(log => log.event === 'Security Breach').length;
+                document.getElementById('total-inside').textContent = totalInside;
+                document.getElementById('blacklisted-count').textContent = blacklisted;
+                
+                // Security alert
+                const alertCard = document.getElementById('alert-card');
+                if (blacklisted > 0) {
+                    alertCard.classList.add('alert-strobe');
+                    alertCard.querySelector('p').textContent = 'Blacklisted vehicle detected!';
+                } else {
+                    alertCard.classList.remove('alert-strobe');
+                    alertCard.querySelector('p').textContent = 'No alerts';
+                }
+                
+                // Get analytics
+                const analyticsResponse = await fetch('/analytics');
+                const analytics = await analyticsResponse.json();
+                
+                // Update chart
+                const labels = Object.keys(analytics).sort();
+                const data = labels.map(hour => analytics[hour]);
+                
+                if (trafficChart) {
+                    trafficChart.data.labels = labels;
+                    trafficChart.data.datasets[0].data = data;
+                    trafficChart.update();
+                } else {
+                    const ctx = document.getElementById('trafficChart').getContext('2d');
+                    trafficChart = new Chart(ctx, {
+                        type: 'line',
+                        data: {
+                            labels: labels,
+                            datasets: [{
+                                label: 'Vehicles',
+                                data: data,
+                                borderColor: 'rgb(75, 192, 192)',
+                                tension: 0.1
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            scales: {
+                                y: {
+                                    beginAtZero: true
+                                }
+                            }
+                        }
+                    });
+                }
+            } catch (error) {
+                console.error('Error updating dashboard:', error);
+            }
+        }
+
+        function showImage(url) {
+            window.open(url, '_blank');
+        }
+
+        // Update every 5 seconds
+        setInterval(updateDashboard, 5000);
+        updateDashboard(); // Initial load
+    </script>
+</body>
+</html>
